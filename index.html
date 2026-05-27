@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="RoadSoS — Location-based emergency services locator for road accidents. Find nearby trauma centres, ambulance, police, and vehicle rescue instantly.">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>RoadSoS — Emergency Road Assistance</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- ===== SPLASH SCREEN ===== -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-bg-glow"></div>
+        <div class="splash-content">
+            <div class="splash-logo">🚨</div>
+            <h1 class="splash-title">RoadSoS</h1>
+            <p class="splash-subtitle">Your lifeline on the road — instant access to emergency services near you</p>
+
+            <div class="splash-features">
+                <span class="splash-feature-tag">🏥 Trauma Centres</span>
+                <span class="splash-feature-tag">🚑 Ambulance</span>
+                <span class="splash-feature-tag">🔧 Vehicle Rescue</span>
+                <span class="splash-feature-tag">👮 Police Stations</span>
+                <span class="splash-feature-tag">📞 Emergency Contacts</span>
+            </div>
+
+            <button id="get-help-btn">
+                <span class="btn-icon">🆘</span>
+                <span>Get Help Now</span>
+            </button>
+
+            <div id="location-error" class="location-error">
+                <div class="error-text"></div>
+                <button id="retry-location-btn">Try Again</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LOCATION PERMISSION MODAL ===== -->
+    <div id="location-modal-overlay" class="modal-overlay">
+        <div id="location-modal" class="location-modal">
+            <div class="modal-glow"></div>
+            <div class="modal-icon-wrap">
+                <div class="modal-icon-pulse"></div>
+                <div class="modal-icon">📍</div>
+            </div>
+            <h2 class="modal-title">Enable Location Access</h2>
+            <p class="modal-desc">RoadSoS needs your exact location to find the nearest hospitals, police stations, and emergency services around you.</p>
+            <div class="modal-steps">
+                <div class="modal-step">
+                    <span class="step-num">1</span>
+                    <span>Click <strong>"Enable Location"</strong> below</span>
+                </div>
+                <div class="modal-step">
+                    <span class="step-num">2</span>
+                    <span>Tap <strong>"Allow"</strong> on the browser prompt</span>
+                </div>
+                <div class="modal-step">
+                    <span class="step-num">3</span>
+                    <span>We'll instantly find help near you</span>
+                </div>
+            </div>
+            <button id="enable-location-btn" class="modal-primary-btn">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                Enable Location
+            </button>
+            <button id="skip-location-btn" class="modal-secondary-btn">Continue without location</button>
+            <div id="modal-error" class="modal-error"></div>
+        </div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="dashboard" class="dashboard">
+
+        <!-- Map -->
+        <div id="map"></div>
+
+        <!-- Smart Suggestions Banner -->
+        <div id="smart-suggestions" class="smart-suggestions">
+            <div class="suggestions-header">
+                <div class="suggestions-title">
+                    <span class="suggestions-pulse"></span>
+                    <strong>🚨 Emergency Actions</strong>
+                </div>
+                <button id="dismiss-suggestions" class="suggestions-dismiss" aria-label="Dismiss">✕</button>
+            </div>
+            <div id="suggestions-list" class="suggestions-list"></div>
+            <button id="share-location-btn" class="share-location-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                Share My Location with Emergency Services
+            </button>
+        </div>
+
+        <!-- Category Filter Bar -->
+        <div class="category-bar">
+            <button class="category-btn active" data-category="trauma" id="filter-trauma">
+                <span class="cat-icon">🏥</span> Trauma Centres
+            </button>
+            <button class="category-btn" data-category="ambulance" id="filter-ambulance">
+                <span class="cat-icon">🚑</span> Ambulance
+            </button>
+            <button class="category-btn" data-category="vehicle" id="filter-vehicle">
+                <span class="cat-icon">🔧</span> Vehicle Rescue
+            </button>
+            <button class="category-btn" data-category="police" id="filter-police">
+                <span class="cat-icon">👮</span> Police
+            </button>
+            <button class="category-btn" data-category="contacts" id="filter-contacts">
+                <span class="cat-icon">📞</span> Emergency
+            </button>
+        </div>
+
+        <!-- Loading Indicator -->
+        <div id="loading-indicator" class="loading-indicator">
+            <div class="loading-dots">
+                <span></span><span></span><span></span>
+            </div>
+            Searching nearby...
+        </div>
+
+        <!-- Results Panel -->
+        <div id="results-panel" class="results-panel">
+            <div class="results-handle" id="results-toggle">
+                <div class="results-handle-bar"></div>
+            </div>
+            <div class="results-header">
+                <div class="results-title" id="results-title">Nearby</div>
+                <div class="results-count" id="results-count"></div>
+            </div>
+            <div class="results-list" id="results-list"></div>
+        </div>
+
+        <!-- SOS Button -->
+        <button id="sos-btn" aria-label="Emergency SOS">SOS</button>
+    </div>
+
+    <!-- ===== SOS OVERLAY & PANEL ===== -->
+    <div id="sos-overlay" class="sos-overlay"></div>
+    <div id="sos-panel" class="sos-panel">
+        <div class="sos-panel-header">
+            <div class="sos-panel-title">🚨 Emergency SOS</div>
+            <button id="sos-panel-close" aria-label="Close SOS panel">✕</button>
+        </div>
+        <div class="sos-contacts-grid">
+            <a href="tel:112" class="sos-contact-btn urgent">
+                <span class="sos-contact-icon">🆘</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">National Emergency</div>
+                    <div class="sos-contact-desc">Police, Fire & Ambulance</div>
+                </div>
+                <div class="sos-contact-number">112</div>
+            </a>
+            <a href="tel:108" class="sos-contact-btn urgent">
+                <span class="sos-contact-icon">🚑</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Ambulance</div>
+                    <div class="sos-contact-desc">Emergency medical response</div>
+                </div>
+                <div class="sos-contact-number">108</div>
+            </a>
+            <a href="tel:100" class="sos-contact-btn urgent">
+                <span class="sos-contact-icon">👮</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Police</div>
+                    <div class="sos-contact-desc">Police control room</div>
+                </div>
+                <div class="sos-contact-number">100</div>
+            </a>
+            <a href="tel:1073" class="sos-contact-btn urgent">
+                <span class="sos-contact-icon">🚗</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Road Accident</div>
+                    <div class="sos-contact-desc">Road accident emergency service</div>
+                </div>
+                <div class="sos-contact-number">1073</div>
+            </a>
+            <a href="tel:101" class="sos-contact-btn">
+                <span class="sos-contact-icon">🔥</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Fire Brigade</div>
+                    <div class="sos-contact-desc">Fire emergency response</div>
+                </div>
+                <div class="sos-contact-number">101</div>
+            </a>
+            <a href="tel:1033" class="sos-contact-btn">
+                <span class="sos-contact-icon">🛣️</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Highway Assistance</div>
+                    <div class="sos-contact-desc">National highway roadside help</div>
+                </div>
+                <div class="sos-contact-number">1033</div>
+            </a>
+            <a href="tel:1078" class="sos-contact-btn">
+                <span class="sos-contact-icon">⚠️</span>
+                <div class="sos-contact-info">
+                    <div class="sos-contact-name">Disaster Management</div>
+                    <div class="sos-contact-desc">Disaster response services</div>
+                </div>
+                <div class="sos-contact-number">1078</div>
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== CALL DIALOG MODAL ===== -->
+    <div id="call-modal-overlay" class="call-modal-overlay">
+        <div id="call-modal" class="call-modal">
+            <div class="call-modal-icon" id="call-modal-icon">📞</div>
+            <div class="call-modal-name" id="call-modal-name">Emergency</div>
+            <div class="call-modal-number" id="call-modal-number">112</div>
+            <div class="call-modal-actions">
+                <a id="call-modal-dial" href="tel:112" class="call-modal-btn call-dial-btn">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    Call Now
+                </a>
+                <button id="call-modal-copy" class="call-modal-btn call-copy-btn">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    Copy Number
+                </button>
+            </div>
+            <button id="call-modal-close" class="call-modal-cancel">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- App JS -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
